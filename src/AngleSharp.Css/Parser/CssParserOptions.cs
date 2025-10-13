@@ -36,5 +36,15 @@ namespace AngleSharp.Css.Parser
             get;
             set;
         }
+
+        /// <summary>
+        /// Gets or sets if rules that only target the ::first-letter pseudo-element
+        /// should be suppressed during parsing.
+        /// </summary>
+        public Boolean IsSuppressingFirstLetterPseudoElementRules
+        {
+            get;
+            set;
+        }
     }
 }

@@ -103,5 +103,49 @@ namespace AngleSharp.Css.RenderTree
 
             return node;
         }
+
+        /// <summary>
+        /// Enumerates the provided node and all of its descendants.
+        /// </summary>
+        /// <param name="node">The node to start from.</param>
+        /// <returns>An enumeration that contains the node and its descendants.</returns>
+        public static IEnumerable<IRenderNode> GetDescendantsAndSelf(this IRenderNode node)
+        {
+            if (node is null)
+                yield break;
+
+            yield return node;
+
+            foreach (var child in node.Children ?? Enumerable.Empty<IRenderNode>())
+            {
+                foreach (var descendant in child.GetDescendantsAndSelf())
+                    yield return descendant;
+            }
+        }
+
+        /// <summary>
+        /// Returns the first render element that matches the provided selector.
+        /// </summary>
+        /// <param name="node">The node to search from.</param>
+        /// <param name="selectors">The CSS selector to match.</param>
+        /// <returns>The first matching render element, if any.</returns>
+        public static IRenderElement QuerySelector(this IRenderNode node, String selectors) =>
+            node.QuerySelectorAll(selectors).FirstOrDefault();
+
+        /// <summary>
+        /// Returns all render elements that match the provided selector.
+        /// </summary>
+        /// <param name="node">The node to search from.</param>
+        /// <param name="selectors">The CSS selector to match.</param>
+        /// <returns>The matching render elements.</returns>
+        public static IEnumerable<IRenderElement> QuerySelectorAll(this IRenderNode node, String selectors)
+        {
+            if (selectors is null)
+                throw new ArgumentNullException(nameof(selectors));
+
+            return node.GetDescendantsAndSelf()
+                .OfType<IRenderElement>()
+                .Where(element => element.Ref?.Matches(selectors) == true);
+        }
     }
 }

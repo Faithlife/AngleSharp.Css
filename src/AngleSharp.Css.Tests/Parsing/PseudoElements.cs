@@ -29,5 +29,42 @@ namespace AngleSharp.Css.Tests.Parsing
             var selectorText = rule.SelectorText;
             Assert.AreEqual("p::-webkit-scrollbar-thumb", selectorText);
         }
+
+        [Test]
+        public void FirstLetterPseudoElementRetainedByDefault()
+        {
+            var source = ".dropcap::first-letter { float: left }";
+            var parser = new CssParser();
+            var sheet = parser.ParseStyleSheet(source);
+            Assert.AreEqual(1, sheet.Rules.Length);
+            var rule = sheet.Rules.OfType<ICssStyleRule>().Single();
+            Assert.AreEqual(".dropcap::first-letter", rule.SelectorText);
+        }
+
+        [Test]
+        public void FirstLetterPseudoElementRemovedFromSelectorListWhenSuppressed()
+        {
+            var source = "p, h1::first-letter, .title { color: red }";
+            var parser = new CssParser(new CssParserOptions
+            {
+                IsSuppressingFirstLetterPseudoElementRules = true,
+            });
+            var sheet = parser.ParseStyleSheet(source);
+            Assert.AreEqual(1, sheet.Rules.Length);
+            var rule = sheet.Rules.OfType<ICssStyleRule>().Single();
+            Assert.AreEqual("p, .title", rule.SelectorText);
+        }
+
+        [Test]
+        public void FirstLetterPseudoElementOnlyRuleIsDroppedWhenSuppressed()
+        {
+            var source = ".dropcap::first-letter { float: left }";
+            var parser = new CssParser(new CssParserOptions
+            {
+                IsSuppressingFirstLetterPseudoElementRules = true,
+            });
+            var sheet = parser.ParseStyleSheet(source);
+            Assert.AreEqual(0, sheet.Rules.Length);
+        }
     }
 }

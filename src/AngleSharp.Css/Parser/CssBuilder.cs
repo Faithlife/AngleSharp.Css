@@ -359,6 +359,7 @@ namespace AngleSharp.Css.Parser
             CollectTrivia(ref current);
             var selectorText = GetArgument(ref current);
 
+            rule.SuppressFirstLetterPseudoElements = _options.IsSuppressingFirstLetterPseudoElementRules;
             rule.SelectorText = selectorText;
 
             if (rule.Selector is null && _options.IsToleratingInvalidSelectors)
@@ -373,7 +374,7 @@ namespace AngleSharp.Css.Parser
             }
 
             FillDeclarations(rule.Style, NextToken());
-            return rule;
+            return rule.IsSelectorSuppressed ? null : rule;
         }
 
         public CssKeyframeRule CreateKeyframeRule(CssKeyframeRule rule, CssToken current)
