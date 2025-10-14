@@ -249,6 +249,41 @@ em { font-style: italic !important; }
         }
 
         [Test]
+        public void FirstLetterPseudoElementDoesNotAffectElementComputedStyle()
+        {
+            var sourceCode = "<!doctype html><head><style>.dropcap { color: blue; } .dropcap::first-letter { color: red; }</style></head><body><p class='dropcap'>Alpha</p>";
+
+            var document = ParseDocument(sourceCode);
+            Assert.IsNotNull(document);
+            var window = document.DefaultView;
+
+            var element = document.QuerySelector(".dropcap");
+            Assert.IsNotNull(element);
+
+            var style = window.GetComputedStyle(element);
+            Assert.That(style, Is.Not.Null);
+            Assert.That(style.GetColor(), Is.EqualTo("rgba(0, 0, 255, 1)"));
+        }
+
+        [Test]
+        public void CombinedSelectorStillAppliesNonFirstLetterBranches()
+        {
+            var sourceCode = "<!doctype html><head><style>p, .dropcap::first-letter { color: red; }</style></head><body><p>Alpha</p><span class='dropcap'>Beta</span></body>";
+
+            var document = ParseDocument(sourceCode);
+            Assert.IsNotNull(document);
+            var window = document.DefaultView;
+
+            var paragraph = document.QuerySelector("p");
+            Assert.IsNotNull(paragraph);
+            Assert.That(window.GetComputedStyle(paragraph).GetColor(), Is.EqualTo("rgba(255, 0, 0, 1)"));
+
+            var dropcap = document.QuerySelector(".dropcap");
+            Assert.That(dropcap, Is.Not.Null);
+            Assert.That(window.GetComputedStyle(dropcap).GetColor(), Is.EqualTo("rgba(0, 0, 0, 1)"));
+        }
+
+        [Test]
         public void GetCascadedValueOfTextTransformFromGlobalStyle()
         {
             var sourceCode = "<!doctype html><style>body { text-transform: uppercase }</style><div><p><span>Bold text";

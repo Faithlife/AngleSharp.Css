@@ -5,6 +5,7 @@ namespace AngleSharp.Css.Parser
     using AngleSharp.Dom;
     using AngleSharp.Text;
     using System;
+    using System.Collections.Generic;
 
     /// <summary>
     /// See http://dev.w3.org/csswg/css-syntax/#parsing for details.
@@ -358,12 +359,25 @@ namespace AngleSharp.Css.Parser
         {
             CollectTrivia(ref current);
             var selectorText = GetArgument(ref current);
+            var filteredSelectorText = FilterFirstLetterSelectors(selectorText);
 
-            rule.SelectorText = selectorText;
+            if (filteredSelectorText is null)
+            {
+                if (current.Type != CssTokenType.CurlyBracketOpen)
+                {
+                    SkipDeclarations(current);
+                    return null;
+                }
+
+                FillDeclarations(rule.Style, NextToken());
+                return null;
+            }
+
+            rule.SelectorText = filteredSelectorText;
 
             if (rule.Selector is null && _options.IsToleratingInvalidSelectors)
             {
-                rule.SetInvalidSelector(selectorText);
+                rule.SetInvalidSelector(filteredSelectorText);
             }
 
             if (current.Type != CssTokenType.CurlyBracketOpen)
@@ -676,6 +690,145 @@ namespace AngleSharp.Css.Parser
         {
             RaiseErrorOccurred(CssParseError.InvalidToken, token.Position);
             JumpToRuleEnd(ref token);
+        }
+
+        private static String FilterFirstLetterSelectors(String selectorText)
+        {
+            if (String.IsNullOrWhiteSpace(selectorText))
+            {
+                return selectorText;
+            }
+
+            var selectors = SplitSelectors(selectorText);
+            var filtered = new List<String>(selectors.Count);
+            var removedAny = false;
+
+            foreach (var selector in selectors)
+            {
+                var trimmed = selector.Trim();
+
+                if (trimmed.Length == 0)
+                {
+                    removedAny = true;
+                    continue;
+                }
+
+                if (ContainsFirstLetterPseudoSelector(trimmed))
+                {
+                    removedAny = true;
+                    continue;
+                }
+
+                filtered.Add(trimmed);
+            }
+
+            if (filtered.Count == 0)
+            {
+                return null;
+            }
+
+            if (!removedAny && filtered.Count == selectors.Count)
+            {
+                return selectorText;
+            }
+
+            return filtered.Count == 1 ? filtered[0] : String.Join(", ", filtered);
+        }
+
+        private static Boolean ContainsFirstLetterPseudoSelector(String selector) =>
+            selector.IndexOf(":first-letter", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private static List<String> SplitSelectors(String selectorText)
+        {
+            var selectors = new List<String>();
+            var start = 0;
+            var depthRound = 0;
+            var depthSquare = 0;
+            var depthCurly = 0;
+            var inString = false;
+            var escape = false;
+            var quote = '\0';
+
+            for (var i = 0; i < selectorText.Length; i++)
+            {
+                var c = selectorText[i];
+
+                if (inString)
+                {
+                    if (escape)
+                    {
+                        escape = false;
+                        continue;
+                    }
+
+                    if (c == '\\')
+                    {
+                        escape = true;
+                        continue;
+                    }
+
+                    if (c == quote)
+                    {
+                        inString = false;
+                    }
+
+                    continue;
+                }
+
+                switch (c)
+                {
+                    case '\'':
+                    case '"':
+                        inString = true;
+                        quote = c;
+                        break;
+                    case '(':
+                        depthRound++;
+                        break;
+                    case ')':
+                        if (depthRound > 0)
+                        {
+                            depthRound--;
+                        }
+
+                        break;
+                    case '[':
+                        depthSquare++;
+                        break;
+                    case ']':
+                        if (depthSquare > 0)
+                        {
+                            depthSquare--;
+                        }
+
+                        break;
+                    case '{':
+                        depthCurly++;
+                        break;
+                    case '}':
+                        if (depthCurly > 0)
+                        {
+                            depthCurly--;
+                        }
+
+                        break;
+                    case ',':
+                        if (depthRound == 0 && depthSquare == 0 && depthCurly == 0)
+                        {
+                            selectors.Add(selectorText.Substring(start, i - start));
+                            start = i + 1;
+                        }
+
+                        break;
+                }
+            }
+
+            if (start <= selectorText.Length)
+            {
+                selectors.Add(selectorText.Substring(start));
+            }
+
+            return selectors;
         }
 
         private void RaiseErrorOccurred(CssParseError code, TextPosition position) =>

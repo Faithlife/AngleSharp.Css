@@ -29,5 +29,25 @@ namespace AngleSharp.Css.Tests.Parsing
             var selectorText = rule.SelectorText;
             Assert.AreEqual("p::-webkit-scrollbar-thumb", selectorText);
         }
+
+        [Test]
+        public void FirstLetterPseudoElementFilteredFromStyleSheet()
+        {
+            var source = ".dropcap::first-letter { float: left }";
+            var parser = new CssParser();
+            var sheet = parser.ParseStyleSheet(source);
+            Assert.That(sheet.Rules, Is.Empty);
+        }
+
+        [Test]
+        public void NonFirstLetterSelectorsRemainAfterFiltering()
+        {
+            var source = "p, .dropcap::first-letter { color: red }";
+            var parser = new CssParser();
+            var sheet = parser.ParseStyleSheet(source);
+            Assert.That(sheet.Rules.Length, Is.EqualTo(1));
+            var rule = sheet.Rules.OfType<ICssStyleRule>().Single();
+            Assert.That(rule.SelectorText, Is.EqualTo("p"));
+        }
     }
 }
