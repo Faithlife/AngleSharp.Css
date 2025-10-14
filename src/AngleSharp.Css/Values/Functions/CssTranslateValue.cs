@@ -110,7 +110,7 @@ namespace AngleSharp.Css.Values
             var z = _z as Length? ?? Length.Zero;
             var dx = x.ToPixel(renderDimensions, RenderMode.Horizontal);
             var dy = y.ToPixel(renderDimensions, RenderMode.Vertical);
-            var dz = z.ToPixel(renderDimensions, RenderMode.Undefined);
+            var dz = z.ToPixel(renderDimensions);
             return new TransformMatrix(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, dx, dy, dz, 0.0, 0.0, 0.0);
         }
 

@@ -202,7 +202,7 @@ namespace AngleSharp.Css.Values
                 }
                 else if (IsAbsolute && other.IsAbsolute)
                 {
-                    return ToPixel(null, RenderMode.Undefined).CompareTo(other.ToPixel(null, RenderMode.Undefined));
+                    return ToPixel(null).CompareTo(other.ToPixel(null));
                 }
             }
 
@@ -266,6 +266,15 @@ namespace AngleSharp.Css.Values
                 default: return Unit.None;
             }
         }
+
+        /// <summary>
+        /// Converts the length to a number of pixels, if possible. If the
+        /// current unit is relative, then an exception will be thrown.
+        /// </summary>
+        /// <param name="renderDimensions">the render device used to calculate relative units, can be null if units are absolute.</param>
+        /// <returns>The number of pixels represented by the current length.</returns>
+        public Double ToPixel(IRenderDimensions renderDimensions) =>
+            ToPixel(renderDimensions, RenderMode.Undefined);
 
         /// <summary>
         /// Converts the length to a number of pixels, if possible. If the
